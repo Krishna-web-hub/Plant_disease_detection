@@ -81,6 +81,84 @@ export type PredictResponse =
   | UncertainResult
   | AiFallbackResult;
 
+export interface ScreeningReport {
+  status: "PASSED" | "FLAGGED" | "REJECTED";
+  security_checks: {
+    magic_bytes_verified: boolean;
+    payload_size_mb: number;
+    decompression_bomb_guard: string;
+    exif_metadata_stripped: boolean;
+  };
+  image_quality: {
+    dimensions: string;
+    megapixels: number;
+    foliar_clarity_index: number;
+    verdict: string;
+  };
+  domain_screening: {
+    is_in_domain: boolean;
+    free_energy_score: number;
+    entropy_status: string;
+    overfit_suspect: boolean;
+  };
+}
+
+export interface DifferentialAlternative {
+  condition: string;
+  probability: number;
+  status: string;
+}
+
+export interface DiagnosisReport {
+  crop_taxonomy: {
+    crop_name: string;
+    botanical_family: string;
+    in_14_crop_manifest: boolean;
+  };
+  disease_identification: {
+    primary_disease: string;
+    category_tag: string;
+    pathogen_classification: string;
+    severity_level: Severity;
+  };
+  calibration: {
+    raw_model_confidence: number;
+    calibrated_confidence: number;
+    confidence_interval: string;
+  };
+  differential_diagnoses: DifferentialAlternative[];
+  agent_validation: {
+    botanical_critic_verdict: string;
+    taxonomy_compatibility: string;
+  };
+}
+
+export interface CureReport {
+  action_urgency: "ROUTINE" | "HIGH PRIORITY" | "IMMEDIATE";
+  organic_remedies: string[];
+  chemical_treatments: string[];
+  safety_and_ppe: {
+    ppe_advisory: string;
+    environmental_precaution: string;
+  };
+  prevention_roadmap: string[];
+  verified_literature_sources: SourceRef[];
+}
+
+export interface FullPlantReport {
+  report_id: string;
+  session_id: string;
+  summary: string;
+  screening: ScreeningReport;
+  diagnosis: DiagnosisReport;
+  cure: CureReport;
+  agent_audit_trail: Array<{
+    agent: string;
+    status: string;
+    verdict: string;
+  }>;
+}
+
 export interface HealthResponse {
   status: string;
   models_loaded: boolean;

@@ -1,19 +1,65 @@
 {
   "expo": {
-    "name": "Plant Disease Detection",
-    "slug": "plant-disease-detection",
+    "name": "AgriShield: Plant Pathology AI",
+    "slug": "plant-pathology-ai",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#059669"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
+      "bundleIdentifier": "com.masterkiran.plantpathology",
+      "buildNumber": "1.0.0",
       "infoPlist": {
-        "NSCameraUsageDescription": "Used to photograph plant leaves for disease detection.",
-        "NSPhotoLibraryUsageDescription": "Used to select leaf photos for disease detection."
+        "NSCameraUsageDescription": "AgriShield requires camera access to photograph crop leaves in the field for automated disease screening, clinical pathology diagnosis, and treatment planning.",
+        "NSPhotoLibraryUsageDescription": "AgriShield requires photo library access to analyze saved crop images for plant disease diagnosis.",
+        "NSPhotoLibraryAddUsageDescription": "AgriShield saves annotated diagnosis reports and treatment prescriptions to your photo library.",
+        "UIRequiresFullScreen": true
       }
     },
     "android": {
-      "permissions": ["CAMERA", "READ_EXTERNAL_STORAGE"]
-    }
+      "package": "com.masterkiran.plantpathology",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#059669"
+      },
+      "permissions": [
+        "CAMERA",
+        "READ_EXTERNAL_STORAGE",
+        "WRITE_EXTERNAL_STORAGE",
+        "READ_MEDIA_IMAGES",
+        "INTERNET",
+        "ACCESS_NETWORK_STATE"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "The app accesses your photos to analyze plant foliar diseases.",
+          "cameraPermission": "The app accesses your camera to photograph diseased leaves in real-time."
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ]
   }
 }

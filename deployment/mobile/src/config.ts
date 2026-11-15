@@ -1,4 +1,34 @@
-// "localhost" doesn't reach your dev machine from a physical phone or the
-// Android emulator — use your machine's LAN IP (e.g. http://192.168.1.x:8000)
-// or Android emulator's special alias http://10.0.2.2:8000.
-export const API_BASE_URL = "http://192.168.1.100:8000";
+/**
+ * Dynamic Mobile API Configuration
+ * Supports Local Development (LAN IP, Android 10.0.2.2, iOS localhost)
+ * and Production Cloud Endpoints.
+ */
+
+// Auto-detect current browser host when running as Web/PWA, or fallback to LAN/tunnel for native
+export const DEFAULT_API_URL =
+  typeof window !== "undefined" && window.location && window.location.origin && window.location.origin.startsWith("http")
+    ? window.location.origin
+    : // Set EXPO_PUBLIC_API_URL at build time (eas.json env) to point at the hosted API.
+      // @ts-ignore -- Expo inlines EXPO_PUBLIC_* vars; RN's env typing doesn't declare them.
+      process.env.EXPO_PUBLIC_API_URL || "http://192.168.0.102:8000";
+
+let currentApiUrl = DEFAULT_API_URL;
+let currentApiKey = "";
+
+export function setApiBaseUrl(url: string) {
+  currentApiUrl = url.replace(/\/+$/, "");
+}
+
+export function getApiBaseUrl(): string {
+  return currentApiUrl;
+}
+
+export function setApiKey(key: string) {
+  currentApiKey = key.trim();
+}
+
+export function getApiKey(): string {
+  return currentApiKey;
+}
+
+export const API_BASE_URL = currentApiUrl;
