@@ -1,0 +1,19 @@
+# Requirements for the Hugging Face Space (Gradio SDK, ZeroGPU).
+# gradio and spaces are provided by the Space runtime; torch is left unpinned so
+# the runtime can pick a ZeroGPU-supported build.
+torch
+torchvision
+timm==1.0.29
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic>=2
+PyYAML
+Pillow
+numpy
+requests
+spaces
+
+# RAG pipeline (optional: skipped at startup when OPENROUTER_API_KEY is unset)
+chromadb>=0.4.24
+sentence-transformers>=2.6.0

@@ -60,6 +60,12 @@
           }
         }
       ]
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "6916cf23-5f10-4520-bf17-fc7326742a24"
+      }
+    },
+    "owner": "masterkiran27"
   }
 }
