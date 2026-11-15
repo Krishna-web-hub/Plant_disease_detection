@@ -13,6 +13,7 @@ import { ApiError, getDetailedReport } from "../api/client";
 import { ScreeningCard } from "../components/ScreeningCard";
 import { DiagnosisCard } from "../components/DiagnosisCard";
 import { CureCard } from "../components/CureCard";
+import { FarmerResultCard } from "../components/FarmerResultCard";
 import { historyStore } from "../storage/historyStore";
 import type { FullPlantReport } from "../types";
 
@@ -30,6 +31,7 @@ export function ScanScreen({ initialEntry, onClearInitial }: ScanScreenProps) {
   const [report, setReport] = useState<FullPlantReport | null>(initialEntry?.report || null);
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("diagnosis");
+  const [showDetails, setShowDetails] = useState<boolean>(false);
 
   React.useEffect(() => {
     if (initialEntry) {
@@ -59,6 +61,7 @@ export function ScanScreen({ initialEntry, onClearInitial }: ScanScreenProps) {
       setReport(detailedReport);
       setStatus("done");
       setActiveTab("diagnosis");
+      setShowDetails(false);
       historyStore.add({ imageUri: uri, report: detailedReport });
     } catch (e) {
       setError(e instanceof ApiError ? e.message : "Could not reach diagnostics server.");
@@ -102,7 +105,7 @@ export function ScanScreen({ initialEntry, onClearInitial }: ScanScreenProps) {
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.header}>
         <Text style={styles.appTitle}>🌿 Plant Pathology AI</Text>
-        <Text style={styles.subTitle}>14 Crops • 38 Pathotypes • Multi-Agent Consensus</Text>
+        <Text style={styles.subTitle}>Recognises 14 crops • Diagnoses Tomato, Potato & Pepper</Text>
       </View>
 
       {/* Action Buttons */}
@@ -122,11 +125,6 @@ export function ScanScreen({ initialEntry, onClearInitial }: ScanScreenProps) {
       {imageUri && (
         <View style={styles.previewContainer}>
           <Image source={{ uri: imageUri }} style={styles.preview} />
-          {status === "done" && report && (
-            <View style={styles.summaryBar}>
-              <Text style={styles.summaryText}>{report.summary}</Text>
-            </View>
-          )}
         </View>
       )}
 
@@ -157,8 +155,19 @@ export function ScanScreen({ initialEntry, onClearInitial }: ScanScreenProps) {
         </View>
       )}
 
-      {/* Detailed Clinical Report Tabs */}
+      {/* Farmer-friendly result */}
+      {status === "done" && report && <FarmerResultCard report={report} />}
+
       {status === "done" && report && (
+        <TouchableOpacity style={styles.detailsToggle} onPress={() => setShowDetails((v) => !v)}>
+          <Text style={styles.detailsToggleText}>
+            {showDetails ? "▾ Hide technical details" : "▸ Show technical details"}
+          </Text>
+        </TouchableOpacity>
+      )}
+
+      {/* Detailed Clinical Report Tabs (technical details) */}
+      {status === "done" && report && showDetails && (
         <View style={styles.reportContainer}>
           {/* Navigation Tabs */}
           <View style={styles.tabBar}>
@@ -201,6 +210,14 @@ export function ScanScreen({ initialEntry, onClearInitial }: ScanScreenProps) {
 }
 
 const styles = StyleSheet.create({
+  detailsToggle: {
+    marginTop: 12,
+    paddingVertical: 12,
+    alignItems: "center",
+    borderRadius: 12,
+    backgroundColor: "#f3f4f6",
+  },
+  detailsToggleText: { fontSize: 15, fontWeight: "600", color: "#374151" },
   container: {
     padding: 16,
     paddingBottom: 40,

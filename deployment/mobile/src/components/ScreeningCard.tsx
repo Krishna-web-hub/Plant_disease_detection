@@ -90,11 +90,14 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "700",
     color: "#111827",
+    flexShrink: 1,
+    marginRight: 8,
   },
   badge: {
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 8,
+    flexShrink: 0,
   },
   badgeSuccess: { backgroundColor: "#dcfce7" },
   badgeWarn: { backgroundColor: "#fef3c7" },
@@ -116,11 +119,15 @@ const styles = StyleSheet.create({
   metricLabel: {
     fontSize: 13,
     color: "#6b7280",
+    flexShrink: 0,
+    marginRight: 8,
   },
   metricValue: {
     fontSize: 13,
     fontWeight: "600",
     color: "#1f2937",
+    flexShrink: 1,
+    textAlign: "right",
   },
   divider: {
     height: 1,

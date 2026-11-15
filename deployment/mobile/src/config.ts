@@ -13,7 +13,10 @@ export const DEFAULT_API_URL =
       process.env.EXPO_PUBLIC_API_URL || "http://192.168.0.102:8000";
 
 let currentApiUrl = DEFAULT_API_URL;
-let currentApiKey = "";
+// Default API key, inlined at build time from the EXPO_PUBLIC_API_KEY EAS env var.
+// Anything inlined here can be extracted from the APK, so it only gates casual use.
+// @ts-ignore -- Expo inlines EXPO_PUBLIC_* vars; RN's env typing doesn't declare them.
+let currentApiKey: string = (process.env.EXPO_PUBLIC_API_KEY || "").trim();
 
 export function setApiBaseUrl(url: string) {
   currentApiUrl = url.replace(/\/+$/, "");
