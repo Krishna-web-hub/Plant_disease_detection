@@ -105,6 +105,21 @@ class TestRule2TenantIsolationAndRLS(unittest.TestCase):
         self.assertEqual(result.get("session_id"), "tenant_farm_42")
         self.assertIn("agent_audit_trail", result)
 
+    def test_database_rls_schema_policies(self):
+        """Verify production SQL schema enforces Row Level Security and tenant boundaries."""
+        schema_path = os.path.join(
+            os.path.dirname(__file__), "..", "deployment", "db", "schema_rls.sql"
+        )
+        self.assertTrue(os.path.isfile(schema_path), f"Missing {schema_path}")
+        with open(schema_path, "r", encoding="utf-8") as f:
+            sql = f.read().upper()
+
+        self.assertIn("ALTER TABLE PUBLIC.DIAGNOSES ENABLE ROW LEVEL SECURITY", sql)
+        self.assertIn("ALTER TABLE PUBLIC.DIAGNOSES FORCE ROW LEVEL SECURITY", sql)
+        self.assertIn("CREATE POLICY DIAGNOSES_SELECT_OWN", sql)
+        self.assertIn("AUTH.UID() = USER_ID", sql)
+        self.assertIn("CREATE POLICY DIAGNOSES_SERVICE_ROLE_ALL", sql)
+
 
 class TestRule3ServerSideValidation(unittest.TestCase):
     """Rule 3: No server-side validation (trusting the frontend for everything)."""

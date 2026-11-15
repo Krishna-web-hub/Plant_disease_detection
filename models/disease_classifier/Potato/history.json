@@ -1,0 +1,10 @@
+[
+  {
+    "epoch": 1,
+    "train_loss": 4.1538,
+    "train_acc": 0.3094,
+    "val_loss": 3.6914,
+    "val_acc": 0.3043,
+    "elapsed_seconds": 123.16
+  }
+]

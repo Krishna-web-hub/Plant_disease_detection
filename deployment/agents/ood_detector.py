@@ -75,8 +75,16 @@ class OODDetectorAgent:
             entropy = -torch.sum(raw_probs * torch.log(raw_probs + 1e-8)).item()
 
         # OOD & Overfitting Decision Logic
+        num_classes = logits.size(0)
+        # Dynamic energy threshold anchoring that scales with class cardinality (Pillars 3 & 5)
+        scaled_energy_threshold = (
+            self.energy_threshold - math.log(max(1, num_classes) / 3.0)
+            if num_classes > 3
+            else self.energy_threshold
+        )
+
         # Condition A: Energy is above threshold (anomalous input density)
-        is_high_energy = energy > self.energy_threshold
+        is_high_energy = energy > scaled_energy_threshold
         # Condition B: Winning logit is weak despite high softmax (classic softmax illusion)
         is_weak_logit = max_logit < self.min_max_logit
         # Condition C: Raw confidence is deceptively high (>80%) but fails energy or logit tests
@@ -85,7 +93,7 @@ class OODDetectorAgent:
         if is_high_energy and is_weak_logit:
             status = "OUT_OF_DISTRIBUTION"
             reason = (
-                f"Anomalous energy ({energy:.2f} > {self.energy_threshold:.2f}) and weak max logit "
+                f"Anomalous energy ({energy:.2f} > {scaled_energy_threshold:.2f}) and weak max logit "
                 f"({max_logit:.2f} < {self.min_max_logit:.2f}). Sample is outside the trained crop domain."
             )
         elif is_overfit_suspect:

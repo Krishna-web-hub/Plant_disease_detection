@@ -28,6 +28,7 @@ from fastapi.responses import JSONResponse
 from PIL import Image
 
 from deployment.agents.orchestrator import MultiAgentOrchestrator
+from deployment.agents.clinical_reporter import ClinicalReporterAgent
 from deployment.api.auth import AuthenticationMiddleware
 from deployment.api.model_loader import ModelBundle
 from deployment.api.rate_limiter import RateLimitMiddleware
@@ -40,6 +41,7 @@ logger = logging.getLogger("uvicorn.error")
 logger.addFilter(SecretRedactingFilter())
 
 sec_settings = get_security_settings()
+_clinical_reporter = ClinicalReporterAgent()
 
 app = FastAPI(
     title="Multi-Agent Plant Disease Detection API",
@@ -161,5 +163,76 @@ async def predict(
     if result.get("type") == "SECURITY_REJECTION":
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("message"))
 
+    # Generate comprehensive 3-part Clinical Report (Screening, Diagnosis, Cure)
+    report = _clinical_reporter.generate_report(result)
+    result["clinical_report"] = report
+
     # Enforce safe response sanitization (no internal tokens or leakages)
     return redact_secrets(result)
+
+
+@app.post("/diagnose/report")
+async def diagnose_and_report(
+    file: UploadFile = File(...),
+    use_rag: bool = Query(default=True, description="Enable literature RAG grounding"),
+    x_session_id: Optional[str] = Header(default=None, description="Tenant/session ID for multi-tenant isolation"),
+):
+    """Generates detailed 3-part clinical plant pathology report (Screening, Diagnosis, Cure) for mobile app."""
+    if _orchestrator is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Diagnostics engine not initialized yet.",
+        )
+
+    # Server-side validation: 10MB ceiling
+    if file.size and file.size > sec_settings.max_upload_size_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="File size exceeds maximum upload limit.",
+        )
+
+    raw_bytes = await file.read()
+    if len(raw_bytes) > sec_settings.max_upload_size_bytes:
+        raise HTTPException(
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            detail="Payload size exceeds permitted boundary.",
+        )
+
+    result = _orchestrator.process(
+        raw_bytes,
+        use_rag=use_rag,
+        session_id=x_session_id or "mobile_session",
+    )
+
+    if result.get("type") == "SECURITY_REJECTION":
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=result.get("message"))
+
+    report = _clinical_reporter.generate_report(
+        result,
+        image_metadata={"file_size_bytes": len(raw_bytes)},
+    )
+    return redact_secrets(report)
+
+
+# Mount Progressive Mobile Web App (runs in browser on any device)
+from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse, FileResponse
+
+_mobile_dist_path = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "mobile", "dist"))
+if os.path.isdir(_mobile_dist_path):
+    _expo_path = os.path.join(_mobile_dist_path, "_expo")
+    if os.path.isdir(_expo_path):
+        app.mount("/_expo", StaticFiles(directory=_expo_path), name="expo_static")
+    app.mount("/app", StaticFiles(directory=_mobile_dist_path, html=True), name="mobile_app")
+
+    @app.get("/favicon.ico", include_in_schema=False)
+    def favicon():
+        fav_path = os.path.join(_mobile_dist_path, "favicon.ico")
+        if os.path.exists(fav_path):
+            return FileResponse(fav_path, media_type="image/x-icon")
+        return RedirectResponse(url="/app/favicon.ico")
+
+    @app.get("/", include_in_schema=False)
+    def root_redirect():
+        return RedirectResponse(url="/app/")
+

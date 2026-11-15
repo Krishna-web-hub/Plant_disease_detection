@@ -168,6 +168,13 @@ def main():
         dhash_map = {}
         leaf_map = defaultdict(list)
 
+        real_cat_path = os.path.realpath(cat_path)
+        # Prohibit category symlinks pointing to sensitive system paths
+        forbidden_prefixes = ("/etc", "/sys", "/proc", "/dev", "/root", "/boot")
+        if any(real_cat_path.startswith(p) for p in forbidden_prefixes):
+            logger.warning("Category path %s resolves to prohibited system location: %s", cat_path, real_cat_path)
+            continue
+
         for fname in candidates:
             total_scanned += 1
             ext = os.path.splitext(fname)[1].lower()
@@ -178,7 +185,9 @@ def main():
             real_fpath = os.path.realpath(fpath)
 
             # Security Guard 1: Canonical Path Traversal & Symlink Escape Check
-            if not real_fpath.startswith(real_base):
+            # Allows legitimate directory symlinks (e.g. from /kaggle/input) while strictly
+            # rejecting symlinks that escape the category boundary or base boundary.
+            if not (real_fpath.startswith(real_base) or real_fpath.startswith(real_cat_path)):
                 logger.warning("Path traversal or symlink escape rejected: %s", fpath)
                 corrupt_files.append({"file": fpath, "error": "Path traversal or symlink escape detected"})
                 continue

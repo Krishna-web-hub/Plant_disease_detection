@@ -1,0 +1,17 @@
+{
+  "id": "masterkiran/plant-disease-14crop-training",
+  "title": "Plant Disease 14-Crop Training",
+  "code_file": "Plant_Disease_Detection_Kaggle_Training.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_tpu": false,
+  "enable_internet": true,
+  "keywords": ["computer-vision", "deep-learning", "plant-pathology", "multi-agent"],
+  "dataset_sources": [],
+  "kernel_sources": [],
+  "competition_sources": [],
+  "model_sources": [],
+  "machine_shape": "NvidiaTeslaT4"
+}

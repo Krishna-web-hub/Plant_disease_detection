@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import os
 
@@ -9,18 +10,46 @@ import yaml
 from torch.utils.data import DataLoader
 
 try:
-    from training.dataset import ManifestDataset
+    from training.dataset import ManifestDataset, ALL_14_CROPS
     from training.engine import fit
     from training.utils import build_transforms, setup_gpu
 except ImportError:
-    from dataset import ManifestDataset
+    from dataset import ManifestDataset, ALL_14_CROPS
     from engine import fit
     from utils import build_transforms, setup_gpu
 
 
+def compute_file_sha256(filepath: str) -> str:
+    """Computes SHA-256 checksum for checkpoint verification (Security Pillar 4)."""
+    hasher = hashlib.sha256()
+    with open(filepath, "rb") as f:
+        while chunk := f.read(65536):
+            hasher.update(chunk)
+    return hasher.hexdigest()
+
+
+def parse_crops_arg(crops_arg: str, all_crops: list) -> list:
+    """Parses --crops argument into a validated list of crop species."""
+    if not crops_arg or crops_arg.lower() in ("14", "all", "14_crops"):
+        return sorted(all_crops)
+    try:
+        n = int(crops_arg)
+        if 1 <= n <= len(all_crops):
+            return sorted(all_crops)[:n]
+    except ValueError:
+        pass
+    # Comma-separated list of crop names
+    specified = [c.strip() for c in crops_arg.split(",") if c.strip()]
+    if specified:
+        return sorted(specified)
+    return sorted(all_crops)
+
+
 def main():
-    parser = argparse.ArgumentParser(description="Train Crop Classifier (ViT)")
+    parser = argparse.ArgumentParser(description="Train Crop Classifier (ViT-Base 14-Crop)")
     parser.add_argument("--config", default="config/training_config.yaml")
+    parser.add_argument("--crops", default="14", help="Number or list of crops: '14', 'all', or comma-separated names")
+    parser.add_argument("--output-dir", default=None, help="Directory to save model checkpoints and metadata")
     parser.add_argument("--epochs", type=int, default=None)
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--lr", type=float, default=None)
@@ -35,6 +64,7 @@ def main():
     with open(args.config, "r", encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     cc = cfg["crop_classifier"]
+    output_dir = args.output_dir or cc["output_dir"]
 
     epochs = args.epochs or cfg.get("epochs", 25)
     batch_size = args.batch_size or cfg.get("batch_size", 32)
@@ -53,8 +83,30 @@ def main():
     strong_aug = cfg.get("strong_aug", True)
     train_tf, eval_tf = build_transforms(cfg["img_size"], strong_aug=strong_aug)
 
-    train_ds = ManifestDataset(cc["manifest"], "train", "crop", transform=train_tf)
-    val_ds = ManifestDataset(cc["manifest"], "val", "crop", transform=eval_tf, class_to_idx=train_ds.class_to_idx)
+    # Determine target crops (Fix Step 1: Ensure full 14-crop taxonomy)
+    target_crops = parse_crops_arg(args.crops, ALL_14_CROPS)
+    canonical_class_to_idx = {crop: i for i, crop in enumerate(target_crops)}
+    print(f"🌿 Target Taxonomy ({len(target_crops)} Crops): {target_crops}")
+
+    train_ds = ManifestDataset(
+        cc["manifest"],
+        split="train",
+        label_col="crop",
+        transform=train_tf,
+        class_to_idx=canonical_class_to_idx,
+        allowed_crops=target_crops,
+    )
+    val_ds = ManifestDataset(
+        cc["manifest"],
+        split="val",
+        label_col="crop",
+        transform=eval_tf,
+        class_to_idx=canonical_class_to_idx,
+        allowed_crops=target_crops,
+    )
+
+    if len(train_ds) == 0:
+        raise ValueError(f"No training samples found for crops: {target_crops} in {cc['manifest']}")
 
     train_loader = DataLoader(
         train_ds,
@@ -73,10 +125,18 @@ def main():
         persistent_workers=persistent_workers,
     )
 
-    with open(cc["class_weights"]) as f:
-        weights_dict = json.load(f)
-    ordered_classes = sorted(train_ds.class_to_idx, key=train_ds.class_to_idx.get)
-    weight_tensor = torch.tensor([weights_dict[c] for c in ordered_classes], dtype=torch.float32).to(device)
+    # Load and map class weights safely
+    weights_dict = {}
+    if os.path.isfile(cc["class_weights"]):
+        try:
+            with open(cc["class_weights"], "r", encoding="utf-8") as f:
+                weights_dict = json.load(f)
+        except Exception as e:
+            print(f"⚠️ Warning reading class weights: {e}")
+
+    ordered_classes = sorted(canonical_class_to_idx, key=canonical_class_to_idx.get)
+    weight_values = [float(weights_dict.get(c, 1.0)) for c in ordered_classes]
+    weight_tensor = torch.tensor(weight_values, dtype=torch.float32).to(device)
 
     drop_rate = cfg.get("drop_rate", 0.2)
     drop_path_rate = cfg.get("drop_path_rate", 0.15)
@@ -96,18 +156,25 @@ def main():
     early_stopping_metric = cfg.get("early_stopping_metric", "val_loss")
     freeze_epochs = cfg.get("freeze_epochs", 2)
     print(f"Crop Classifier: {cc['model_name']} | Device: {device} | Batch Size: {batch_size} | "
-          f"Workers: {num_workers} | Pin Memory: {pin_memory} | Classes: {ordered_classes} | "
+          f"Workers: {num_workers} | Pin Memory: {pin_memory} | Classes ({len(ordered_classes)}): {ordered_classes} | "
           f"Label Smoothing: {label_smoothing} | Drop Rate: {drop_rate} | DropPath: {drop_path_rate} | "
           f"Freeze Epochs: {freeze_epochs} | Train samples: {len(train_ds)} | Val samples: {len(val_ds)}")
 
-    fit(model, train_loader, val_loader, criterion, optimizer, scheduler, device,
-        epochs, cfg.get("early_stopping_patience", 5), cc["output_dir"], train_ds.class_to_idx,
+    best_score = fit(
+        model, train_loader, val_loader, criterion, optimizer, scheduler, device,
+        epochs, cfg.get("early_stopping_patience", 5), output_dir, canonical_class_to_idx,
         use_amp=use_amp, early_stopping_metric=early_stopping_metric, freeze_epochs=freeze_epochs,
-        resume=args.resume, resume_checkpoint=args.resume_checkpoint)
+        resume=args.resume, resume_checkpoint=args.resume_checkpoint
+    )
 
-
+    best_pt = os.path.join(output_dir, "best.pt")
+    if os.path.isfile(best_pt):
+        sha = compute_file_sha256(best_pt)
+        print(f"✅ Training completed! Best {early_stopping_metric}: {best_score:.4f}")
+        print(f"   Checkpoint: {best_pt} | SHA-256: {sha}")
 
 
 if __name__ == "__main__":
     main()
+
 
