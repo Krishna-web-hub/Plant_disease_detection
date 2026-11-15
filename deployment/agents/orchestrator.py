@@ -29,7 +29,11 @@ class MultiAgentOrchestrator:
         self.models = model_bundle
         self.rag = rag_pipeline
         self.sentinel = SecuritySentinelAgent()
-        self.ood_detector = OODDetectorAgent(energy_threshold=-3.2, min_max_logit=3.2)
+        # Thresholds calibrated for the 14-crop ViT-Base checkpoint (SHA-256 1537ac19...)
+        # with training/calibrate_ood.py on rotation-averaged (TTA) logits: they accept
+        # 95% of in-domain validation images (reports/ood_calibration.json).
+        # The old -3.2 / 3.2 values accepted only 37%.
+        self.ood_detector = OODDetectorAgent(energy_threshold=-1.7425, min_max_logit=2.5635)
         self.taxonomy_guard = TaxonomyGuardAgent()
         self.critic = BotanicalCriticAgent()
         self.safety_rag = SafetyRAGAgent(fallback_treatment_fn=treatment_fn)
@@ -116,9 +120,17 @@ class MultiAgentOrchestrator:
             critic_eval = self.critic.evaluate_diagnosis(
                 candidate_crop=critic_input_crop,
                 candidate_disease=critic_input_disease,
-                visual_traits={"phyllotaxy": "whorled", "lesion_type": "gall"},
+                # No observed traits are available here: hard-coding them made every
+                # rejected Tomato/Potato blight image come back as "Alstonia galls".
+                visual_traits=None,
                 llm_reasoning=critic_reasoning,
             )
+            if not critic_eval["is_overruled"] and not vision_result:
+                # Nothing identified the plant: say so instead of echoing the
+                # rejected classifier guess.
+                critic_eval["revised_crop"] = "Unrecognised plant"
+                critic_eval["revised_disease"] = "No reliable diagnosis: retake a clear photo of a single leaf"
+                critic_eval["confidence_adjustment"] = calibrated_crop_conf
 
             audit_trail.append({
                 "agent": "BotanicalCritic",

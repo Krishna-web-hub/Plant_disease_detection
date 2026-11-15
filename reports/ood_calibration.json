@@ -1,0 +1,13 @@
+{
+  "checkpoint_classes": 14,
+  "split": "val",
+  "n_images": 600,
+  "target_acceptance": 0.95,
+  "achieved_acceptance": 0.95,
+  "quantile": 0.065,
+  "scaled_energy_threshold": -3.2829,
+  "energy_threshold_param": -1.7425,
+  "min_max_logit": 2.5635,
+  "stage1_accuracy_on_sample": 0.9983,
+  "acceptance_with_old_defaults": 0.3633
+}

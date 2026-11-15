@@ -1,0 +1,8 @@
+{
+  "models/crop_classifier/best.pt": "1537ac19d36a39e083564060ead35cd8b471690bc2c828720a9ebfcbc37f5f35",
+  "models/disease_classifier/Pepper/best.pt": "bce23dc6b2f9a3c7c35f3a76b21630d9facb1bfe9eff3da285757c9bd592db8f",
+  "models/disease_classifier/Potato/best.pt": "0399ccdaa48b3a7299854b10f78cea43908fd01870cec4d0b160b4c757f45194",
+  "models/disease_classifier/Tomato/best.pt": "ca19d42862904b1edae34ab71ab94d3aa395d162b88a78cae9dcd61be69ce675",
+  "models/crop_classifier/best_14crop.pt": "1537ac19d36a39e083564060ead35cd8b471690bc2c828720a9ebfcbc37f5f35",
+  "models/crop_classifier/best_nov12_broken_34pct.pt": "04e81d8e817a927a6dbf1ed6c72c4b78b0195faa42e631751624be7279c3fa38"
+}

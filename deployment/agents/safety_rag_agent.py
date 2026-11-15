@@ -106,14 +106,29 @@ class SafetyRAGAgent:
 
         # Check standard treatment database if provided
         if self.fallback_treatment_fn and category_key:
-            standard = self.fallback_treatment_fn(category_key)
+            try:
+                standard = self.fallback_treatment_fn(category_key)
+            except KeyError:
+                # Crops without a treatment entry (e.g. Squash) use the safe default below.
+                standard = None
             if standard and standard.get("disease") != "Unknown":
+                # treatment_db.json stores one "treatment" list; split it into chemical
+                # steps (sprays) and non-chemical steps so the report shows the real advice.
+                steps = standard.get("treatment") or []
+                chem_words = ("fungicide", "bactericide", "miticide", "insecticide", "copper",
+                              "mancozeb", "chlorothalonil", "azoxystrobin")
+                chemical = [s for s in steps if any(w in s.lower() for w in chem_words)]
+                organic = [s for s in steps if s not in chemical]
                 return {
                     "crop": crop_name,
                     "disease": standard["disease"],
-                    "pathogen_type": "Agricultural Pathogen",
-                    "organic": standard.get("organic", "Good cultural sanitation, drip irrigation, and infected tissue removal."),
-                    "chemical": standard.get("chemical", "Consult local extension specialist for registered fungicides."),
+                    "pathogen_type": standard.get("pathogen_type", "Agricultural Pathogen"),
+                    "pathogen": standard.get("pathogen"),
+                    "severity": standard.get("severity", "moderate"),
+                    "symptoms": standard.get("symptoms", []),
+                    "prevention": standard.get("prevention", []),
+                    "organic": standard.get("organic", organic or ["Good cultural sanitation, drip irrigation, and infected tissue removal."]),
+                    "chemical": standard.get("chemical", chemical or ["No chemical treatment recommended."]),
                     "safety_notes": "Follow all label safety instructions. Wear Personal Protective Equipment (PPE: gloves, goggles, long sleeves).",
                     "sources": [
                         {"source": "PlantVillage Standard Disease Treatment Repository", "url": None},

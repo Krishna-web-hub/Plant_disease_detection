@@ -125,8 +125,11 @@ class TestMultiAgentOrchestratorEndToEnd(unittest.TestCase):
         result = self.orchestrator.process(raw_bytes, use_rag=False)
         self.assertEqual(result["type"], "OOD_OVERFIT_INTERCEPTED")
         self.assertFalse(result["is_in_domain"])
-        self.assertIn("Alstonia scholaris", result["crop"])
-        self.assertIn("Pauropsylla depressa", result["disease"])
+        # Without a vision LLM nothing can name this species, so the pipeline must
+        # refuse to diagnose rather than return a crop disease (previously the
+        # orchestrator injected hard-coded "whorled/gall" traits to force "Alstonia").
+        self.assertEqual(result["crop"], "Unrecognised plant")
+        self.assertIn("No reliable diagnosis", result["disease"])
         self.assertTrue(len(result["agent_audit_trail"]) >= 4)
 
 

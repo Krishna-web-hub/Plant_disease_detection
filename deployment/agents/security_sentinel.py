@@ -10,7 +10,7 @@ Enforces Principle 3 of Vibe Coding Security (Strict Server-Side Validation):
 import io
 import logging
 from typing import Tuple
-from PIL import Image
+from PIL import Image, ImageOps
 
 logger = logging.getLogger(__name__)
 
@@ -90,6 +90,10 @@ class SecuritySentinelAgent:
                 return False, f"Security Error: Image dimensions ({w}x{h}) are too small for diagnostic analysis.", None
 
             # 4. EXIF Stripping & Sanitization
+            # Apply the camera's orientation tag first: phones store portrait shots
+            # as sideways pixels + an EXIF rotation, so stripping EXIF alone would
+            # hand the model a rotated leaf.
+            img = ImageOps.exif_transpose(img)
             # Rebuilding a clean RGB image drops all metadata (GPS, camera serials, scripts)
             sanitized = Image.new("RGB", img.size)
             sanitized.paste(img.convert("RGB"))
