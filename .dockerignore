@@ -1,0 +1,36 @@
+# Keep the build context small: only code, config and inference weights go in.
+.git
+.venv
+venv
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+
+data/raw
+data/processed/class_weights_disease
+notebooks
+kaggle_deploy
+kaggle_output
+reports
+scratch
+tests
+*.png
+*.pptx
+*.pdf
+generate_objective_pptx.py
+
+# Frontends are built and shipped separately
+deployment/mobile
+deployment/web
+deployment/rag/vector_store
+
+# Extra model artefacts not needed for inference
+models/plant_disease_models
+models/plant_disease_models (2)
+models/plant_disease_models.zip
+models/crop_classifier/*legacy*
+models/disease_classifier/*/checkpoint_*.pt
+models/disease_classifier/*/last.pt
+models/disease_classifier/*/best_1epoch.pt
+models/disease_classifier/*/history.json

@@ -1,0 +1,15 @@
+# Runtime dependencies for the inference API container (no training / notebook deps).
+# Torch is installed separately from the CPU wheel index in the Dockerfile.
+timm==1.0.29
+fastapi==0.141.1
+uvicorn[standard]==0.52.4
+python-multipart==0.0.32
+pydantic==2.13.5
+PyYAML==6.0.3
+Pillow==12.3.0
+numpy==2.5.2
+requests==2.34.2
+
+# RAG pipeline (optional at runtime: the API starts without it if OPENROUTER_API_KEY is unset)
+chromadb>=0.4.24
+sentence-transformers>=2.6.0
