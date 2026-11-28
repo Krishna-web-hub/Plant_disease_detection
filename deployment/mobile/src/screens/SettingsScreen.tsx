@@ -128,51 +128,6 @@ export function SettingsScreen() {
         )}
       </View>
 
-      {/* 80/20 Vibe Coding Security Architecture Card */}
-      <View style={styles.card}>
-        <Text style={styles.cardHeader}>🛡️ 80/20 Vibe Coding Security Audit</Text>
-
-        <View style={styles.securityRow}>
-          <Text style={styles.secIcon}>🔒</Text>
-          <View style={styles.secInfo}>
-            <Text style={styles.secTitle}>Pillar 1: Zero Key Exposure</Text>
-            <Text style={styles.secDesc}>All API secrets loaded via runtime config & env; never bundled into APK/IPA assets.</Text>
-          </View>
-        </View>
-
-        <View style={styles.securityRow}>
-          <Text style={styles.secIcon}>🛡️</Text>
-          <View style={styles.secInfo}>
-            <Text style={styles.secTitle}>Pillar 2: Supabase RLS Tenant Isolation</Text>
-            <Text style={styles.secDesc}>Row Level Security enforces auth.uid() = user_id on all diagnostic records.</Text>
-          </View>
-        </View>
-
-        <View style={styles.securityRow}>
-          <Text style={styles.secIcon}>⚡</Text>
-          <View style={styles.secInfo}>
-            <Text style={styles.secTitle}>Pillar 3: Strict Server Validation</Text>
-            <Text style={styles.secDesc}>File magic bytes, 10MB limit, and decompression bomb pixel explosion guards.</Text>
-          </View>
-        </View>
-
-        <View style={styles.securityRow}>
-          <Text style={styles.secIcon}>📦</Text>
-          <View style={styles.secInfo}>
-            <Text style={styles.secTitle}>Pillar 4: Verified Checksums</Text>
-            <Text style={styles.secDesc}>Weights verified with SHA-256 hashes and PyTorch weights_only=True deserialization.</Text>
-          </View>
-        </View>
-
-        <View style={styles.securityRow}>
-          <Text style={styles.secIcon}>🛂</Text>
-          <View style={styles.secInfo}>
-            <Text style={styles.secTitle}>Pillar 5: Auth & Authorization Guard</Text>
-            <Text style={styles.secDesc}>FastAPI authentication middleware with rate-limiting and audit logging.</Text>
-          </View>
-        </View>
-      </View>
-
       {/* Taxonomic Domain Coverage Card */}
       <View style={styles.card}>
         <Text style={styles.cardHeader}>🌱 Supported Botanical Domain (14 Crops)</Text>
@@ -297,30 +252,6 @@ const styles = StyleSheet.create({
   },
   statusErrorText: {
     color: "#991b1b",
-  },
-  securityRow: {
-    flexDirection: "row",
-    marginBottom: 12,
-    alignItems: "flex-start",
-  },
-  secIcon: {
-    fontSize: 18,
-    marginRight: 10,
-    marginTop: 2,
-  },
-  secInfo: {
-    flex: 1,
-  },
-  secTitle: {
-    fontSize: 13,
-    fontWeight: "700",
-    color: "#0f172a",
-  },
-  secDesc: {
-    fontSize: 12,
-    color: "#64748b",
-    marginTop: 2,
-    lineHeight: 16,
   },
   cropList: {
     fontSize: 12,
