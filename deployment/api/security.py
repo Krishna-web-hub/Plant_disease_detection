@@ -61,7 +61,8 @@ class SecuritySettings(BaseModel):
 
     @property
     def has_openrouter_key(self) -> bool:
-        return bool(self.openrouter_api_key and self.openrouter_api_key.strip())
+        gemini = os.environ.get("GEMINI_API_KEY", "")
+        return bool((self.openrouter_api_key and self.openrouter_api_key.strip()) or gemini.strip())
 
 
 _settings: Optional[SecuritySettings] = None

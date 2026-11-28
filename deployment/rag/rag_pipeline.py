@@ -26,6 +26,10 @@ from deployment.rag.retrievers import scholar
 logger = logging.getLogger(__name__)
 
 OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+# Any OpenAI-compatible chat endpoint can be used instead of OpenRouter, e.g. Gemini:
+#   LLM_API_URL=https://generativelanguage.googleapis.com/v1beta/openai/chat/completions
+#   LLM_MODEL=gemini-2.5-flash  and the key in GEMINI_API_KEY
+LLM_API_URL = os.environ.get("LLM_API_URL", OPENROUTER_URL)
 _RAG_CONFIG_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "config", "rag_config.yaml")
 _INFERENCE_CONFIG_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "config", "inference_config.yaml")
 
@@ -35,9 +39,9 @@ class PlantDiseaseRAG:
         with open(_INFERENCE_CONFIG_PATH, "r", encoding="utf-8") as f:
             inference_cfg = yaml.safe_load(f)["rag"]["llm"]
 
-        self.api_key = os.environ.get(inference_cfg.get("api_key_env", "OPENROUTER_API_KEY"))
+        self.api_key = os.environ.get(inference_cfg.get("api_key_env", "OPENROUTER_API_KEY")) or os.environ.get("GEMINI_API_KEY")
         if not self.api_key:
-            raise RuntimeError(f"{inference_cfg.get('api_key_env', 'OPENROUTER_API_KEY')} is not set")
+            raise RuntimeError(f"{inference_cfg.get('api_key_env', 'OPENROUTER_API_KEY')} (or GEMINI_API_KEY) is not set")
 
         with open(_RAG_CONFIG_PATH, "r", encoding="utf-8") as f:
             cfg = yaml.safe_load(f)
@@ -46,7 +50,7 @@ class PlantDiseaseRAG:
         self.prompt_template = cfg["prompts"]["disease_reasoning"]
         self.identification_prompt = cfg["prompts"]["unknown_plant_identification"]
         self.unknown_plant_prompt = cfg["prompts"]["unknown_plant_reasoning"]
-        self.model = model or inference_cfg["model"]
+        self.model = model or os.environ.get("LLM_MODEL") or inference_cfg["model"]
 
         persist_directory = persist_directory or os.path.join(os.path.dirname(__file__), "vector_store")
         self.client = chromadb.PersistentClient(path=persist_directory)
@@ -131,7 +135,7 @@ class PlantDiseaseRAG:
     def _chat(self, content):
         try:
             response = requests.post(
-                OPENROUTER_URL,
+                LLM_API_URL,
                 headers={"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"},
                 json={"model": self.model, "messages": [{"role": "user", "content": content}]},
                 timeout=30,
