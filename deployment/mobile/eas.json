@@ -20,7 +20,8 @@
       },
       "env": {
         "EXPO_PUBLIC_API_URL": "https://krishnadeployinghub-agrishield-plant-api.hf.space/api"
-      }
+      },
+      "environment": "preview"
     },
     "production": {
       "android": {
